@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>AchaFone WhatsApp - Mobile Security</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Inter:wght@300;400;600;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #25d366;
+            --bg: #020617;
+        }
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg);
+            color: white;
+            overflow-x: hidden;
+            -webkit-tap-highlight-color: transparent;
+            min-height: 100vh;
+        }
+        .mono { font-family: 'JetBrains Mono', monospace; }
+        
+        .glass {
+            background: rgba(15, 23, 42, 0.7);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        .bg-grid {
+            background-image: linear-gradient(rgba(37, 211, 102, 0.03) 1px, transparent 1px),
+                              linear-gradient(90deg, rgba(37, 211, 102, 0.03) 1px, transparent 1px);
+            background-size: 40px 40px;
+            position: fixed;
+            inset: 0;
+            z-index: -1;
+        }
+
+        .scanline {
+            width: 100%;
+            height: 4px;
+            background: linear-gradient(to bottom, transparent, rgba(37, 211, 102, 0.2), transparent);
+            position: absolute;
+            top: 0;
+            animation: scan 4s linear infinite;
+            z-index: 100;
+            pointer-events: none;
+        }
+        @keyframes scan {
+            0% { top: 0; }
+            100% { top: 100%; }
+        }
+
+        .btn-glow-whatsapp {
+            box-shadow: 0 0 30px rgba(37, 211, 102, 0.15);
+            transition: all 0.3s ease;
+        }
+        .btn-glow-whatsapp:active { transform: scale(0.96); box-shadow: 0 0 15px rgba(37, 211, 102, 0.3); }
+
+        .typing::after {
+            content: '_';
+            animation: blink 0.8s infinite;
+        }
+        @keyframes blink { 50% { opacity: 0; } }
+
+        .progress-container {
+            width: 100%;
+            height: 6px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 10px;
+            overflow: hidden;
+        }
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #128c7e, #25d366);
+            box-shadow: 0 0 10px rgba(37, 211, 102, 0.5);
+            width: 0%;
+            transition: width 0.3s ease;
+        }
+
+        .fade-in { animation: fadeIn 0.6s ease-out forwards; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    </style>
+</head>
+<body class="flex flex-col items-center justify-center p-0">
+    <div class="bg-grid"></div>
+    <div class="scanline"></div>
+
+    <div class="w-full max-w-md min-h-screen flex flex-col p-6 space-y-8">
+        <!-- Header -->
+        <div class="flex items-center justify-between pt-4">
+            <div class="flex items-center gap-3">
+                <img src="../logo.png" alt="Logo" class="h-10 w-auto">
+                <div>
+                    <h1 class="text-xs font-black uppercase italic text-green-500 leading-none">WhatsApp Module</h1>
+                    <span class="text-[8px] text-slate-500 mono uppercase">Encrypted Tunnel: ACTIVE</span>
+                </div>
+            </div>
+            <button onclick="window.location.href='../index.html'" class="w-10 h-10 rounded-xl glass flex items-center justify-center">
+                <i data-lucide="home" class="w-5 h-5 text-slate-400"></i>
+            </button>
+        </div>
+
+        <!-- Initial Form -->
+        <div id="setup-view" class="flex-1 flex flex-col justify-center space-y-10 fade-in">
+            <div class="text-center space-y-3">
+                <div class="w-20 h-20 rounded-3xl bg-green-500/10 flex items-center justify-center mx-auto mb-6 border border-green-500/20">
+                    <i data-lucide="message-square" class="w-10 h-10 text-green-500"></i>
+                </div>
+                <h2 class="text-3xl font-black text-white uppercase italic tracking-tighter">Intercepção</h2>
+                <p class="text-slate-500 text-[10px] font-bold tracking-[0.3em] uppercase">WhatsApp Signal Decoder</p>
+            </div>
+
+            <div class="space-y-6">
+                <div class="relative group">
+                    <div class="absolute -inset-2 bg-green-500/5 blur-2xl opacity-0 group-focus-within:opacity-100 transition-opacity"></div>
+                    <input type="tel" id="whatsappNumber" maxlength="15" class="relative w-full bg-transparent border-b-2 border-white/10 focus:border-green-500 py-6 text-3xl font-black text-center text-white transition-all placeholder:text-white/5" placeholder="(00) 00000-0000">
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div class="p-4 rounded-2xl glass text-center">
+                        <p class="text-[8px] text-slate-500 uppercase font-black mb-1">Criptografia</p>
+                        <p class="text-[10px] text-green-400 mono font-bold">E2E-BYPASS</p>
+                    </div>
+                    <div class="p-4 rounded-2xl glass text-center">
+                        <p class="text-[8px] text-slate-500 uppercase font-black mb-1">Status</p>
+                        <p class="text-[10px] text-green-400 mono font-bold">READY</p>
+                    </div>
+                </div>
+
+                <button id="start-btn" class="w-full py-6 rounded-2xl bg-green-600 text-white font-black uppercase tracking-[0.2em] btn-glow-whatsapp flex items-center justify-center gap-4">
+                    <i data-lucide="zap" class="w-6 h-6 fill-current"></i>
+                    Gerar Relatório
+                </button>
+            </div>
+        </div>
+
+        <!-- Progress View -->
+        <div id="progress-view" class="hidden flex-1 flex flex-col justify-center space-y-12 fade-in">
+            <div class="flex flex-col items-center space-y-8">
+                <div class="relative">
+                    <div class="w-32 h-32 rounded-full border-2 border-green-500/20 border-t-green-500 animate-spin"></div>
+                    <div class="absolute inset-0 flex items-center justify-center">
+                        <i data-lucide="refresh-cw" class="w-10 h-10 text-green-500 animate-pulse"></i>
+                    </div>
+                </div>
+
+                <div class="text-center space-y-4 w-full">
+                    <h3 class="text-xl font-black uppercase italic text-green-500 animate-pulse">Clonando Conversas...</h3>
+                    <div class="h-32 bg-black/60 rounded-2xl p-5 border border-white/5 overflow-hidden text-left shadow-inner">
+                        <p id="log-text" class="text-[10px] mono text-green-400/80 leading-relaxed typing">> Handshaking with WhatsApp servers...</p>
+                    </div>
+                </div>
+
+                <div class="w-full space-y-4">
+                    <div class="progress-container">
+                        <div id="progress-fill" class="progress-fill"></div>
+                    </div>
+                    <div class="flex justify-between items-center px-1">
+                        <span id="scan-status" class="text-[9px] text-slate-500 font-black uppercase tracking-widest">Iniciando Varredura</span>
+                        <span id="percent-display" class="text-xs text-green-500 mono font-black">0%</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-3 gap-3">
+                <div class="p-3 rounded-xl glass text-center">
+                    <p class="text-[8px] text-slate-500 uppercase font-black mb-1">Fotos</p>
+                    <p id="photosFound" class="text-xs text-white mono font-bold">0</p>
+                </div>
+                <div class="p-3 rounded-xl glass text-center">
+                    <p class="text-[8px] text-slate-500 uppercase font-black mb-1">Mensagens</p>
+                    <p id="messagesFound" class="text-xs text-white mono font-bold">0</p>
+                </div>
+                <div id="audioMessagesFound" class="p-3 rounded-xl glass text-center">
+                    <p class="text-[8px] text-slate-500 uppercase font-black mb-1">Áudios</p>
+                    <p class="text-xs text-white mono font-bold">0</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Result/Blocked View -->
+        <div id="result-view" class="hidden flex-1 flex flex-col items-center justify-center space-y-10 text-center fade-in">
+            <div class="relative">
+                <div class="absolute -inset-16 bg-red-500/10 blur-3xl rounded-full"></div>
+                <div class="w-28 h-28 rounded-full border-2 border-red-500/30 flex items-center justify-center relative">
+                    <div class="absolute inset-0 border-2 border-red-500 rounded-full animate-ping opacity-20"></div>
+                    <i data-lucide="lock" class="w-14 h-14 text-red-500"></i>
+                </div>
+            </div>
+
+            <div class="space-y-4">
+                <h3 class="text-4xl font-black uppercase text-white tracking-tighter">Acesso Negado</h3>
+                <span class="inline-block px-5 py-2 rounded-full bg-red-500/10 border border-red-500/20 text-red-500 text-[10px] font-black uppercase tracking-[0.2em]">Security Protocol Active</span>
+            </div>
+
+            <div class="p-8 rounded-3xl glass border border-red-500/10 space-y-6">
+                <p class="text-slate-400 text-sm leading-relaxed font-medium">
+                    As conversas deste número estão <span class="text-white font-black underline decoration-red-500 underline-offset-4">PROTEGIDAS POR CRIPTOGRAFIA</span> e segurança web avançada.
+                </p>
+                
+                <div class="pt-4 border-t border-white/5">
+                    <p class="text-red-500 text-xs font-black uppercase tracking-widest mb-4">Ação Necessária:</p>
+                    <button class="w-full py-4 rounded-xl bg-red-500 text-white font-black uppercase text-[10px] tracking-[0.2em] shadow-lg shadow-red-500/20 active:scale-95 transition-transform">
+                        Desbloquear Agora
+                    </button>
+                </div>
+            </div>
+
+            <button onclick="location.reload()" class="text-slate-500 font-black uppercase text-[10px] tracking-[0.3em] active:opacity-50 transition-all">
+                Reiniciar Módulo
+            </button>
+        </div>
+    </div>
+
+    <script>
+        lucide.createIcons();
+
+        const setupView = document.getElementById('setup-view');
+        const progressView = document.getElementById('progress-view');
+        const resultView = document.getElementById('result-view');
+        const whatsappNumber = document.getElementById('whatsappNumber');
+        const startBtn = document.getElementById('start-btn');
+        const logText = document.getElementById('log-text');
+        const progressFill = document.getElementById('progress-fill');
+        const percentDisplay = document.getElementById('percent-display');
+        const scanStatus = document.getElementById('scan-status');
+
+        const photosFound = document.getElementById('photosFound');
+        const messagesFound = document.getElementById('messagesFound');
+        const audioMessagesFound = document.querySelector('#audioMessagesFound p:last-child');
+
+        whatsappNumber.addEventListener('input', function(e) {
+            let x = e.target.value.replace(/\D/g, '').match(/(\d{0,2})(\d{0,5})(\d{0,4})/);
+            e.target.value = !x[2] ? x[1] : '(' + x[1] + ') ' + x[2] + (x[3] ? '-' + x[3] : '');
+        });
+
+        const logs = [
+            "Iniciando conexão com servidores WhatsApp...",
+            "Interceptando pacotes de dados E2E...",
+            "Acessando backup em nuvem (Protocolo INFECT)...",
+            "Descriptografando camadas de segurança...",
+            "Extraindo histórico de mensagens...",
+            "ALERTA: Criptografia de Geolocalização detectada.",
+            "Tentando bypass de segurança web...",
+            "Sincronizando mídias e áudios...",
+            "ERROR: Advanced Encryption Standard (AES) ativo.",
+            "Bloqueio de segurança acionado pelo servidor.",
+            "Finalizando relatório de intercepção..."
+        ];
+
+        startBtn.addEventListener('click', () => {
+            if (whatsappNumber.value.length < 10) return alert("Número Inválido");
+            
+            setupView.classList.add('hidden');
+            progressView.classList.remove('hidden');
+
+            const totalDuration = 420; // 7 minutes (420 seconds)
+            let timeLeft = totalDuration;
+            let logIndex = 0;
+            
+            const interval = setInterval(() => {
+                timeLeft--;
+                const progress = ((totalDuration - timeLeft) / totalDuration) * 100;
+                
+                progressFill.style.width = `${progress}%`;
+                percentDisplay.textContent = `${Math.floor(progress)}%`;
+
+                // Update counters
+                if (progress > 10) photosFound.textContent = Math.floor(progress * 1.5);
+                if (progress > 20) messagesFound.textContent = Math.floor(progress * 8.3);
+                if (progress > 30) audioMessagesFound.textContent = Math.floor(progress * 0.7);
+
+                if (Math.floor(progress) % 10 === 0 && logIndex < logs.length) {
+                    logText.textContent = `> ${logs[logIndex]}`;
+                    logIndex++;
+                }
+
+                if (timeLeft <= 0) {
+                    clearInterval(interval);
+                    setTimeout(() => {
+                        progressView.classList.add('hidden');
+                        resultView.classList.remove('hidden');
+                        lucide.createIcons();
+                    }, 1000);
+                }
+            }, 1000);
+        });
+    </script>
+</body>
+</html>

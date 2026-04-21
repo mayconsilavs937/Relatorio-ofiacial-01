@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>AchaFone Pro - Mobile Security</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Inter:wght@300;400;600;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #3b82f6;
+            --bg: #020617;
+        }
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg);
+            color: white;
+            overflow: hidden;
+            -webkit-tap-highlight-color: transparent;
+            height: 100vh;
+            width: 100vw;
+        }
+        .mono { font-family: 'JetBrains Mono', monospace; }
+        
+        .glass {
+            background: rgba(15, 23, 42, 0.7);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        .bg-grid {
+            background-image: linear-gradient(rgba(59, 130, 246, 0.03) 1px, transparent 1px),
+                              linear-gradient(90deg, rgba(59, 130, 246, 0.03) 1px, transparent 1px);
+            background-size: 40px 40px;
+            position: fixed;
+            inset: 0;
+            z-index: -1;
+        }
+
+        /* Screen Transitions (App Style) */
+        .screen {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            transition: transform 0.6s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.6s ease;
+            display: flex;
+            flex-direction: column;
+            background-color: var(--bg);
+            z-index: 10;
+        }
+        .screen-hidden-right { transform: translateX(100%); opacity: 0; pointer-events: none; }
+        .screen-hidden-left { transform: translateX(-100%); opacity: 0; pointer-events: none; }
+        .screen-active { transform: translateX(0); opacity: 1; pointer-events: auto; }
+
+        /* Radar Animation */
+        .radar-container {
+            position: relative;
+            width: 220px;
+            height: 220px;
+        }
+        .radar-circle {
+            position: absolute;
+            inset: 0;
+            border: 1px solid rgba(59, 130, 246, 0.15);
+            border-radius: 50%;
+        }
+        .radar-sweep {
+            position: absolute;
+            width: 50%;
+            height: 50%;
+            background: conic-gradient(from 0deg, transparent 0%, rgba(59, 130, 246, 0.4) 100%);
+            top: 0;
+            left: 50%;
+            transform-origin: bottom left;
+            animation: sweep 4s linear infinite;
+            border-radius: 100% 0 0 0;
+        }
+        @keyframes sweep {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        .scanline {
+            width: 100%;
+            height: 4px;
+            background: linear-gradient(to bottom, transparent, rgba(59, 130, 246, 0.2), transparent);
+            position: absolute;
+            top: 0;
+            animation: scan 4s linear infinite;
+            z-index: 100;
+            pointer-events: none;
+        }
+        @keyframes scan {
+            0% { top: 0; }
+            100% { top: 100%; }
+        }
+
+        .btn-glow {
+            box-shadow: 0 0 30px rgba(59, 130, 246, 0.15);
+            transition: all 0.3s ease;
+        }
+        .btn-glow:active { transform: scale(0.96); box-shadow: 0 0 15px rgba(59, 130, 246, 0.3); }
+
+        .typing::after {
+            content: '_';
+            animation: blink 0.8s infinite;
+        }
+        @keyframes blink { 50% { opacity: 0; } }
+
+        input { outline: none; }
+        input:focus { border-color: #3b82f6 !important; }
+
+        .progress-container {
+            width: 100%;
+            height: 4px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 10px;
+            overflow: hidden;
+        }
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #2563eb, #3b82f6);
+            box-shadow: 0 0 10px rgba(59, 130, 246, 0.5);
+            width: 0%;
+            transition: width 1s linear;
+        }
+
+        /* Hub Card Animation */
+        .hub-card {
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .hub-card:active { transform: scale(0.95); background: rgba(59, 130, 246, 0.1); }
+    </style>
+</head>
+<body>
+    <div class="bg-grid"></div>
+    <div class="scanline"></div>
+
+    <!-- TELA DE CADASTRO -->
+    <div id="signup-screen" class="screen screen-active">
+        <div class="flex-1 flex flex-col justify-center px-8 py-12">
+            <div class="flex flex-col items-center mb-12">
+                <div class="relative mb-8">
+                    <div class="absolute -inset-8 bg-blue-500/10 blur-3xl rounded-full animate-pulse"></div>
+                    <img src="logo.png" alt="Logo" class="h-24 w-auto relative z-10">
+                </div>
+                <h1 class="text-3xl font-black text-white tracking-tighter uppercase italic">AchaFone <span class="text-blue-500">PRO</span></h1>
+                <p class="text-slate-500 text-[10px] font-bold tracking-[0.4em] uppercase mt-2">Mobile Security Suite</p>
+            </div>
+
+            <form id="signup-form" class="space-y-4">
+                <input type="text" id="signup-ip" readonly class="w-full bg-white/5 border border-white/10 rounded-2xl px-6 py-4 text-xs mono text-blue-400 mb-2 text-center" value="AUTH_IP: FETCHING...">
+                
+                <div class="relative">
+                    <i data-lucide="mail" class="absolute left-5 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-500"></i>
+                    <input type="email" id="signup-email" required class="w-full bg-white/5 border border-white/10 rounded-2xl pl-14 pr-6 py-4 text-white text-sm transition-all" placeholder="E-mail de Acesso">
+                </div>
+
+                <div class="relative">
+                    <i data-lucide="lock" class="absolute left-5 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-500"></i>
+                    <input type="password" id="signup-password" required class="w-full bg-white/5 border border-white/10 rounded-2xl pl-14 pr-6 py-4 text-white text-sm transition-all" placeholder="Senha de Segurança">
+                </div>
+
+                <button type="submit" class="w-full py-5 rounded-2xl bg-blue-600 text-white font-black text-xs uppercase tracking-[0.2em] btn-glow mt-6 flex items-center justify-center gap-3">
+                    Cadastrar Módulo
+                    <i data-lucide="shield-check" class="w-4 h-4"></i>
+                </button>
+            </form>
+
+            <p class="text-center mt-10 text-slate-500 text-xs">
+                Já possui acesso? <button onclick="goToLogin()" class="text-blue-500 font-bold underline">Fazer Login</button>
+            </p>
+        </div>
+    </div>
+
+    <!-- TELA DE LOGIN -->
+    <div id="login-screen" class="screen screen-hidden-right">
+        <div class="flex-1 flex flex-col justify-center px-8 py-12">
+            <div class="flex flex-col items-center mb-12">
+                <img src="logo.png" alt="Logo" class="h-16 w-auto mb-4">
+                <h2 class="text-2xl font-black text-white tracking-tight uppercase">Autenticação</h2>
+                <p class="text-slate-500 text-[10px] font-bold tracking-[0.3em] uppercase mt-1">Identity Verification</p>
+            </div>
+
+            <form id="login-form" class="space-y-4">
+                <div class="relative">
+                    <i data-lucide="user" class="absolute left-5 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-500"></i>
+                    <input type="email" id="login-email" required class="w-full bg-white/5 border border-white/10 rounded-2xl pl-14 pr-6 py-4 text-white text-sm transition-all" placeholder="Seu E-mail">
+                </div>
+
+                <div class="relative">
+                    <i data-lucide="lock" class="absolute left-5 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-500"></i>
+                    <input type="password" id="login-password" required class="w-full bg-white/5 border border-white/10 rounded-2xl pl-14 pr-6 py-4 text-white text-sm transition-all" placeholder="Sua Senha">
+                </div>
+
+                <button type="submit" class="w-full py-5 rounded-2xl bg-blue-600 text-white font-black text-xs uppercase tracking-[0.2em] btn-glow mt-6">
+                    Validar Acesso
+                </button>
+            </form>
+
+            <button onclick="goToSignup()" class="text-center mt-10 text-slate-500 text-xs w-full">
+                Não tem conta? <span class="text-blue-500 font-bold underline">Criar Cadastro</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- TELA HUB (SELEÇÃO) -->
+    <div id="hub-screen" class="screen screen-hidden-right">
+        <div class="p-6 border-b border-white/5 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <img src="logo.png" alt="Logo" class="h-8 w-auto">
+                <h2 class="text-[10px] font-black uppercase italic leading-none">Control Hub</h2>
+            </div>
+            <button onclick="logout()" class="w-10 h-10 rounded-xl bg-red-500/10 flex items-center justify-center">
+                <i data-lucide="log-out" class="w-4 h-4 text-red-500"></i>
+            </button>
+        </div>
+
+        <div class="flex-1 flex flex-col justify-center px-8 space-y-6">
+            <div class="text-center mb-8">
+                <h3 class="text-2xl font-black text-white uppercase italic tracking-tighter">Escolha o Módulo</h3>
+                <p class="text-slate-500 text-[10px] font-bold tracking-[0.3em] uppercase">Security Operations Center</p>
+            </div>
+
+            <!-- Opção Localização -->
+            <button onclick="goToSearch()" class="hub-card w-full p-6 rounded-3xl glass border border-white/10 flex items-center gap-6 group">
+                <div class="w-16 h-16 rounded-2xl bg-blue-600/20 flex items-center justify-center text-blue-500 group-active:scale-90 transition-transform">
+                    <i data-lucide="map-pin" class="w-8 h-8"></i>
+                </div>
+                <div class="text-left">
+                    <h4 class="text-lg font-black text-white uppercase italic leading-tight">Localização</h4>
+                    <p class="text-[10px] text-slate-500 font-bold uppercase tracking-widest">Rastreio via Satélite</p>
+                </div>
+                <i data-lucide="chevron-right" class="w-5 h-5 text-slate-700 ml-auto"></i>
+            </button>
+
+            <!-- Opção WhatsApp -->
+            <button onclick="goToWhatsApp()" class="hub-card w-full p-6 rounded-3xl glass border border-white/10 flex items-center gap-6 group">
+                <div class="w-16 h-16 rounded-2xl bg-green-600/20 flex items-center justify-center text-green-500 group-active:scale-90 transition-transform">
+                    <i data-lucide="message-square" class="w-8 h-8"></i>
+                </div>
+                <div class="text-left">
+                    <h4 class="text-lg font-black text-white uppercase italic leading-tight">WhatsApp</h4>
+                    <p class="text-[10px] text-slate-500 font-bold uppercase tracking-widest">Módulo de Intercepção</p>
+                </div>
+                <i data-lucide="chevron-right" class="w-5 h-5 text-slate-700 ml-auto"></i>
+            </button>
+        </div>
+    </div>
+
+    <!-- PAINEL DE LOCALIZAÇÃO -->
+    <div id="main-screen" class="screen screen-hidden-right">
+        <div class="p-6 border-b border-white/5 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <button onclick="goToHub()" class="p-2 -ml-2 text-slate-500"><i data-lucide="chevron-left" class="w-6 h-6"></i></button>
+                <div>
+                    <h2 class="text-[10px] font-black uppercase italic leading-none text-blue-500">Geo Tracking</h2>
+                    <span class="text-[8px] text-slate-500 mono uppercase">Module: Active</span>
+                </div>
+            </div>
+            <button onclick="logout()" class="w-10 h-10 rounded-xl bg-red-500/10 flex items-center justify-center">
+                <i data-lucide="log-out" class="w-4 h-4 text-red-500"></i>
+            </button>
+        </div>
+
+        <div id="search-view" class="flex-1 flex flex-col justify-center p-8 space-y-12">
+            <div class="text-center space-y-3">
+                <h3 class="text-3xl font-black text-white uppercase italic tracking-tighter">Localização</h3>
+                <p class="text-slate-500 text-[10px] font-bold tracking-[0.3em] uppercase">Target Interception Active</p>
+            </div>
+
+            <div class="relative group">
+                <div class="absolute -inset-2 bg-blue-500/10 blur-2xl opacity-0 group-focus-within:opacity-100 transition-opacity"></div>
+                <input type="text" id="phone-input" maxlength="15" class="relative w-full bg-transparent border-b-2 border-white/10 focus:border-blue-500 py-8 text-4xl font-black text-center text-white transition-all placeholder:text-white/5" placeholder="(00) 00000-0000">
+            </div>
+
+            <div class="grid grid-cols-2 gap-4">
+                <div class="p-4 rounded-2xl glass text-center">
+                    <p class="text-[8px] text-slate-500 uppercase font-black mb-1">Criptografia</p>
+                    <p class="text-[10px] text-blue-400 mono font-bold">RSA-4096</p>
+                </div>
+                <div class="p-4 rounded-2xl glass text-center">
+                    <p class="text-[8px] text-slate-500 uppercase font-black mb-1">Satélite</p>
+                    <p class="text-[10px] text-blue-400 mono font-bold">GEO-TRACK-V2</p>
+                </div>
+            </div>
+
+            <button onclick="startSearch()" class="w-full py-6 rounded-2xl bg-blue-600 text-white font-black uppercase tracking-[0.2em] btn-glow flex items-center justify-center gap-4">
+                <i data-lucide="zap" class="w-6 h-6 fill-current"></i>
+                Executar Varredura
+            </button>
+        </div>
+
+        <!-- SCANNING VIEW -->
+        <div id="scanning-view" class="hidden absolute inset-0 bg-slate-950 flex flex-col items-center justify-center p-8 space-y-12">
+            <div class="radar-container">
+                <div class="radar-circle" style="inset: 0"></div>
+                <div class="radar-circle" style="inset: 25%"></div>
+                <div class="radar-circle" style="inset: 50%"></div>
+                <div class="radar-sweep"></div>
+                <div class="absolute inset-0 flex items-center justify-center">
+                    <div class="w-3 h-3 bg-blue-500 rounded-full shadow-[0_0_25px_rgba(59,130,246,1)] animate-ping"></div>
+                </div>
+            </div>
+
+            <div class="w-full space-y-10 text-center">
+                <div class="space-y-4">
+                    <h3 class="text-xl font-black uppercase italic text-blue-500 animate-pulse tracking-widest">Intercepção em Curso</h3>
+                    <div class="h-28 bg-black/60 rounded-2xl p-5 border border-white/5 overflow-hidden text-left shadow-inner">
+                        <p id="log-text" class="text-[10px] mono text-blue-400/80 leading-relaxed typing">> Handshaking with regional ERBs...</p>
+                    </div>
+                </div>
+
+                <div class="space-y-4 px-2">
+                    <div class="progress-container">
+                        <div id="progress-fill" class="progress-fill"></div>
+                    </div>
+                    <div class="flex justify-between items-center">
+                        <span class="text-[9px] text-slate-500 font-black uppercase tracking-widest">Sincronização de Rede</span>
+                        <span id="percent-display" class="text-xs text-blue-500 mono font-black">0.0%</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- RESULT VIEW -->
+        <div id="result-view" class="hidden absolute inset-0 bg-slate-950 flex flex-col items-center justify-center p-10 space-y-10 text-center">
+            <div class="relative">
+                <div class="absolute -inset-16 bg-red-500/10 blur-3xl rounded-full"></div>
+                <div class="w-28 h-28 rounded-full border-2 border-red-500/30 flex items-center justify-center relative">
+                    <div class="absolute inset-0 border-2 border-red-500 rounded-full animate-ping opacity-20"></div>
+                    <i data-lucide="shield-x" class="w-14 h-14 text-red-500"></i>
+                </div>
+            </div>
+
+            <div class="space-y-4">
+                <h3 class="text-4xl font-black uppercase text-white tracking-tighter">Acesso Negado</h3>
+                <span class="inline-block px-5 py-2 rounded-full bg-red-500/10 border border-red-500/20 text-red-500 text-[10px] font-black uppercase tracking-[0.2em]">Security Protocol Active</span>
+            </div>
+
+            <div class="p-6 rounded-3xl glass border border-red-500/10 space-y-4">
+                <p class="text-slate-400 text-sm leading-relaxed font-medium">
+                    O número alvo encontra-se protegido pela <span class="text-white font-black underline decoration-red-500 underline-offset-4">CRIPTO DE GEOLOCALIZAÇÃO</span>.
+                </p>
+                <p class="text-[10px] text-slate-500 italic uppercase tracking-wider">
+                    A varredura foi interrompida para manter a integridade do seu endereço IP.
+                </p>
+            </div>
+
+            <button onclick="resetApp()" class="w-full py-5 rounded-2xl border border-white/10 text-slate-500 font-black uppercase text-[10px] tracking-[0.3em] active:bg-white/5 transition-all">
+                Reiniciar Módulo Seguro
+            </button>
+        </div>
+    </div>
+
+    <script>
+        lucide.createIcons();
+
+        const DB_KEY = 'achafone_user_db';
+        const SESSION_KEY = 'achafone_session';
+
+        const screens = {
+            signup: document.getElementById('signup-screen'),
+            login: document.getElementById('login-screen'),
+            hub: document.getElementById('hub-screen'),
+            main: document.getElementById('main-screen')
+        };
+
+        const signupForm = document.getElementById('signup-form');
+        const loginForm = document.getElementById('login-form');
+        const phoneInput = document.getElementById('phone-input');
+        const logText = document.getElementById('log-text');
+        const progressFill = document.getElementById('progress-fill');
+        const percentDisplay = document.getElementById('percent-display');
+
+        // IP Fetch
+        fetch('https://api.ipify.org?format=json')
+            .then(res => res.json())
+            .then(data => {
+                document.getElementById('signup-ip').value = `AUTH_IP: ${data.ip}`;
+            })
+            .catch(() => document.getElementById('signup-ip').value = "AUTH_IP: 189.22.10.45");
+
+        // Auto-login
+        window.addEventListener('load', () => {
+            if (localStorage.getItem(SESSION_KEY)) showScreen('hub', false);
+        });
+
+        function showScreen(screenId, animate = true) {
+            Object.values(screens).forEach(s => s.classList.remove('screen-active', 'screen-hidden-left', 'screen-hidden-right'));
+            
+            if (screenId === 'signup') {
+                screens.signup.classList.add('screen-active');
+                screens.login.classList.add('screen-hidden-right');
+                screens.hub.classList.add('screen-hidden-right');
+                screens.main.classList.add('screen-hidden-right');
+            } else if (screenId === 'login') {
+                screens.login.classList.add('screen-active');
+                screens.signup.classList.add('screen-hidden-left');
+                screens.hub.classList.add('screen-hidden-right');
+                screens.main.classList.add('screen-hidden-right');
+            } else if (screenId === 'hub') {
+                screens.hub.classList.add('screen-active');
+                screens.signup.classList.add('screen-hidden-left');
+                screens.login.classList.add('screen-hidden-left');
+                screens.main.classList.add('screen-hidden-right');
+            } else if (screenId === 'main') {
+                screens.main.classList.add('screen-active');
+                screens.signup.classList.add('screen-hidden-left');
+                screens.login.classList.add('screen-hidden-left');
+                screens.hub.classList.add('screen-hidden-left');
+            }
+            lucide.createIcons();
+        }
+
+        function goToLogin() { showScreen('login'); }
+        function goToSignup() { showScreen('signup'); }
+        function goToHub() { showScreen('hub'); }
+        function goToSearch() { showScreen('main'); }
+        function goToWhatsApp() { 
+            // Integrar Clonazap como index
+            window.location.href = 'Clonazap-INFECT/index.html';
+        }
+
+        signupForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const email = document.getElementById('signup-email').value;
+            const password = document.getElementById('signup-password').value;
+            localStorage.setItem(DB_KEY, JSON.stringify({ email, password }));
+            alert("Módulo Cadastrado com Sucesso!");
+            goToLogin();
+        });
+
+        loginForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const email = document.getElementById('login-email').value;
+            const password = document.getElementById('login-password').value;
+            const db = JSON.parse(localStorage.getItem(DB_KEY));
+            if (db && db.email === email && db.password === password) {
+                localStorage.setItem(SESSION_KEY, 'active');
+                showScreen('hub');
+            } else {
+                alert("Credenciais Inválidas.");
+            }
+        });
+
+        function logout() {
+            localStorage.removeItem(SESSION_KEY);
+            location.reload();
+        }
+
+        phoneInput.addEventListener('input', (e) => {
+            let x = e.target.value.replace(/\D/g, '').match(/(\d{0,2})(\d{0,5})(\d{0,4})/);
+            e.target.value = !x[2] ? x[1] : '(' + x[1] + ') ' + x[2] + (x[3] ? '-' + x[3] : '');
+        });
+
+        const logs = [
+            "Handshaking with regional ERBs...",
+            "Intercepting signal packets...",
+            "Decrypting GSM layer 3 data...",
+            "Accessing carrier backbones...",
+            "Triangulating GPS coordinates...",
+            "Checking target security level...",
+            "ALERTA: Target uses GEOCRYPTO protocols.",
+            "Bypassing standard firewalls...",
+            "ERROR: Advanced encryption detected.",
+            "Security lockdown initiated by target.",
+            "Finalizing security report..."
+        ];
+
+        function startSearch() {
+            if (phoneInput.value.length < 10) return alert("Número Inválido");
+            const scanView = document.getElementById('scanning-view');
+            scanView.classList.remove('hidden');
+            
+            const totalDuration = 420; // 7 minutes (420 seconds)
+            let timeLeft = totalDuration;
+            
+            const interval = setInterval(() => {
+                timeLeft--;
+                const progress = ((totalDuration - timeLeft) / totalDuration) * 100;
+                
+                progressFill.style.width = `${progress}%`;
+                percentDisplay.textContent = `${progress.toFixed(1)}%`;
+
+                // Update logs every ~40 seconds
+                if ((totalDuration - timeLeft) % 38 === 0) {
+                    const logIdx = Math.floor(progress / (100 / logs.length));
+                    logText.textContent = `> ${logs[logIdx] || logs[logs.length-1]}`;
+                }
+
+                if (timeLeft <= 0) {
+                    clearInterval(interval);
+                    setTimeout(() => {
+                        scanView.classList.add('hidden');
+                        document.getElementById('result-view').classList.remove('hidden');
+                        lucide.createIcons();
+                    }, 1000);
+                }
+            }, 1000);
+        }
+
+        function resetApp() {
+            document.getElementById('result-view').classList.add('hidden');
+            phoneInput.value = '';
+            progressFill.style.width = '0%';
+            percentDisplay.textContent = '0.0%';
+            logText.textContent = '> Initializing satellite uplink...';
+        }
+    </script>
+</body>
+</html>
